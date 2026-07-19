@@ -1,0 +1,38 @@
+---
+import { site } from "../config";
+
+const year = new Date().getFullYear();
+---
+
+<footer>
+  <div class="shell inner">
+    <p class="colophon">
+      Photographs &copy; {year} {site.name}. All rights reserved.
+    </p>
+    <p class="colophon">
+      <a href={site.homepage} rel="me">magnusrodseth.com</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    margin-block-start: var(--space-4xl);
+    padding-block: var(--space-l);
+    border-block-start: 1px solid var(--line-soft);
+  }
+
+  .inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-m);
+  }
+
+  .colophon {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--faint);
+  }
+</style>

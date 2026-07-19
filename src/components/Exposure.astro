@@ -1,0 +1,113 @@
+---
+type Exposure = {
+  camera?: string;
+  lens?: string;
+  focalLength?: string;
+  aperture?: string;
+  shutter?: string;
+  iso?: number;
+};
+
+type Props = {
+  exposure: Exposure;
+  /** `full` adds the camera body; `strip` is the terse form used under plates. */
+  variant?: "strip" | "full";
+  class?: string;
+};
+
+const { exposure, variant = "strip", class: className } = Astro.props;
+
+// Order matters: it mirrors the order you actually set them on the camera.
+const parts = [
+  exposure.focalLength,
+  exposure.aperture,
+  exposure.shutter,
+  exposure.iso ? `ISO ${exposure.iso}` : undefined,
+].filter((part): part is string => Boolean(part));
+
+const body = variant === "full" && exposure.camera ? exposure.camera : undefined;
+const hasContent = parts.length > 0 || Boolean(body);
+---
+
+{
+  hasContent && (
+    <dl class:list={["exposure", "exposure-list", className]}>
+      {exposure.focalLength && (
+        <div class="pair">
+          <dt>Focal length</dt>
+          <dd>{exposure.focalLength}</dd>
+        </div>
+      )}
+      {exposure.aperture && (
+        <div class="pair">
+          <dt>Aperture</dt>
+          <dd>{exposure.aperture}</dd>
+        </div>
+      )}
+      {exposure.shutter && (
+        <div class="pair">
+          <dt>Shutter</dt>
+          <dd>{exposure.shutter}</dd>
+        </div>
+      )}
+      {exposure.iso && (
+        <div class="pair">
+          {/* "Sensitivity", so the visible "ISO 125" is not read as "ISO ISO 125". */}
+          <dt>Sensitivity</dt>
+          <dd>ISO {exposure.iso}</dd>
+        </div>
+      )}
+      {body && (
+        <div class="pair">
+          <dt>Camera</dt>
+          <dd>{body}</dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
+<style>
+  /*
+    A definition list, not a string of spans: the labels are real semantics for
+    a screen reader ("Aperture, f/1.8") while sighted readers get the compact
+    `24mm · f/1.8 · 1/500` strip. The separators are generated content so they
+    are never announced.
+  */
+  .exposure-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2xs);
+    margin: 0;
+  }
+
+  .pair {
+    display: flex;
+    align-items: baseline;
+  }
+
+  .pair dt {
+    /* Visually hidden, still read aloud. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pair dd {
+    margin: 0;
+  }
+
+  .pair + .pair::before {
+    content: "·";
+    margin-inline-end: var(--space-2xs);
+    color: var(--line);
+    /* Decorative separator, keep it out of the accessibility tree. */
+    speak: never;
+  }
+</style>

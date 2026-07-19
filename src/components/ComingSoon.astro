@@ -1,0 +1,84 @@
+---
+/**
+ * The holding page. Rendered by Base.astro in place of every route while
+ * `SITE_LIVE` is anything other than "true".
+ *
+ * It is the only thing anyone sees until launch, so it is built to the same
+ * standard as the rest: same faces, same roman/italic pairing, same restraint.
+ */
+import { site } from "../config";
+---
+
+<section class="holding">
+  <h1>
+    <span class="line-a">{site.tagline}</span>
+    <span class="line-b">by {site.name}</span>
+  </h1>
+
+  <p class="note">
+    Not developed yet. <span class="aside">Nice of you to come by, though.</span>
+  </p>
+
+  <p class="elsewhere">
+    <a href={site.homepage} rel="me">magnusrodseth.com</a>
+  </p>
+</section>
+
+<style>
+  .holding {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    width: min(100% - var(--gutter) * 2, var(--content-max));
+    margin-inline: auto;
+    padding-block: var(--space-2xl);
+  }
+
+  h1 {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .line-a {
+    font-size: var(--step-6);
+    line-height: 0.92;
+  }
+
+  .line-b {
+    font-size: clamp(1.2rem, 0.6rem + 3vw, 2.6rem);
+    line-height: 1.1;
+    font-style: italic;
+    color: var(--muted);
+    margin-inline-start: clamp(0.25rem, 4vw, 5rem);
+    margin-block-start: clamp(0.25rem, 1.2vw, 0.9rem);
+  }
+
+  .note {
+    max-width: var(--measure-tight);
+    margin-block-start: var(--space-xl);
+    font-size: var(--step-1);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  /* Drops back a step so the aside reads as an aside, not a second statement. */
+  .aside {
+    color: var(--faint);
+  }
+
+  .elsewhere {
+    margin-block-start: var(--space-l);
+    font-size: var(--step--1);
+    color: var(--faint);
+  }
+
+  .elsewhere a {
+    color: var(--muted);
+  }
+
+  .elsewhere a:hover {
+    color: var(--ink);
+  }
+</style>

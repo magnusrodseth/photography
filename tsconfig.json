@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    // The scripts/ directory runs under Bun, not Astro. Without this,
+    // `Bun.argv` and `import.meta.dir` fail to resolve during `astro check`.
+    "types": ["@types/bun"]
+  }
+}

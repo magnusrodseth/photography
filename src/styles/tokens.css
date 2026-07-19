@@ -1,0 +1,114 @@
+/*
+  Design tokens.
+
+  Colour strategy: RESTRAINED, and deliberately so. The surface is a true
+  neutral at chroma 0, not a "warm" or "cool" near-black. Any tint in the
+  surround shifts the perceived colour of the photograph sitting on it, which
+  is why every serious photo tool (Lightroom, Capture One, a gallery wall)
+  ships neutral. The photographs are the only colour on this site.
+
+  The design personality therefore lives entirely in type, spacing and layout
+  rhythm, see `--step-*`, `--space-*` and the plate spans in Plate.astro.
+*/
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Surface ------------------------------------------------------ */
+  --void: oklch(0.12 0 0); /* page */
+  --surface: oklch(0.17 0 0); /* raised: lightbox chrome, film-strip */
+  /*
+    Decorative only, dividers, separator dots, hover underlines. WCAG 1.4.11
+    exempts purely decorative graphics from the 3:1 floor, and these carry no
+    information. Anything that identifies a control or a link uses --faint.
+  */
+  --line: oklch(0.27 0 0); /* hairline rules */
+  --line-soft: oklch(0.21 0 0); /* barely-there divisions */
+
+  /* ---- Ink ----------------------------------------------------------- */
+  /*
+    Every value here is asserted by `bun run check:contrast`, which fails the
+    build rather than letting a comment go stale. Do not hand-edit a lightness
+    without re-running it: --faint was originally 0.56 and measured 4.36:1,
+    which reads fine on a good monitor and fails AA.
+  */
+  --ink: oklch(0.95 0 0); /* primary text, 17.5:1 */
+  --ink-max: oklch(1 0 0); /* emphasis only */
+  --muted: oklch(0.65 0 0); /* secondary text, captions, 6.3:1 */
+  --faint: oklch(0.58 0 0); /* exposure data, link underlines, 4.7:1 */
+
+  /* ---- Focus --------------------------------------------------------- */
+  /* Pure white ring. On a neutral-dark site it is the highest-contrast
+     signal available and cannot be mistaken for decoration. */
+  --focus: oklch(1 0 0);
+
+  /* ---- Type scale ---------------------------------------------------- */
+  /* Fluid, 1.25 ratio at the small end opening to ~1.33 at the large end.
+     Display ceiling is 5.6rem: above ~6rem a page is shouting, not designing. */
+  --step--2: clamp(0.69rem, 0.67rem + 0.10vw, 0.75rem);
+  --step--1: clamp(0.83rem, 0.80rem + 0.15vw, 0.90rem);
+  --step-0: clamp(1rem, 0.96rem + 0.22vw, 1.13rem);
+  --step-1: clamp(1.20rem, 1.13rem + 0.36vw, 1.42rem);
+  --step-2: clamp(1.44rem, 1.32rem + 0.60vw, 1.78rem);
+  --step-3: clamp(1.73rem, 1.53rem + 0.98vw, 2.22rem);
+  --step-4: clamp(2.07rem, 1.75rem + 1.60vw, 2.78rem);
+  --step-5: clamp(2.49rem, 1.97rem + 2.59vw, 3.47rem);
+  --step-6: clamp(2.99rem, 2.17rem + 4.09vw, 5.60rem);
+
+  /*
+    Measured, not assumed. `ch` is the width of "0", which is wider than the
+    average glyph, so a line capped at 68ch actually renders ~92 characters in
+    Geist, well past the 65–75 readable band. 52ch measures at ~72.
+    Re-measure if the body face ever changes.
+  */
+  --measure: 52ch; /* prose line length ceiling, ~72 characters */
+  --measure-tight: 36ch; /* standfirst / pull quotes, ~48 characters */
+
+  /* ---- Space --------------------------------------------------------- */
+  /* Deliberately non-uniform steps. Even spacing reads as a template;
+     varied spacing reads as an edit. */
+  --space-3xs: clamp(0.25rem, 0.24rem + 0.06vw, 0.31rem);
+  --space-2xs: clamp(0.50rem, 0.48rem + 0.11vw, 0.56rem);
+  --space-xs: clamp(0.75rem, 0.71rem + 0.17vw, 0.88rem);
+  --space-s: clamp(1rem, 0.96rem + 0.22vw, 1.13rem);
+  --space-m: clamp(1.50rem, 1.43rem + 0.33vw, 1.69rem);
+  --space-l: clamp(2rem, 1.91rem + 0.43vw, 2.25rem);
+  --space-xl: clamp(3rem, 2.87rem + 0.65vw, 3.38rem);
+  --space-2xl: clamp(4rem, 3.83rem + 0.87vw, 4.50rem);
+  --space-3xl: clamp(6rem, 5.74rem + 1.30vw, 6.75rem);
+  --space-4xl: clamp(8rem, 7.13rem + 4.35vw, 12rem);
+
+  /* ---- Layout -------------------------------------------------------- */
+  --gutter: clamp(1.13rem, 0.85rem + 1.39vw, 2.5rem);
+  --content-max: 78rem;
+
+  /* ---- Motion -------------------------------------------------------- */
+  /* Exponential ease-out only. No bounce, no elastic, a photograph
+     settling into place should decelerate, not overshoot. */
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur: 320ms;
+  --dur-slow: 640ms;
+
+  /* ---- Depth --------------------------------------------------------- */
+  /* Semantic z-scale. Never write a bare 999. */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-lightbox-backdrop: 200;
+  --z-lightbox: 210;
+  --z-skip-link: 300;
+}
+
+/*
+  Motion is opt-out at the token level, not per-animation. Anything that reads
+  a --dur token collapses to near-instant, so a missed @media block downgrades
+  to "fast" rather than "still moving".
+*/
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur: 1ms;
+    --dur-slow: 1ms;
+  }
+}

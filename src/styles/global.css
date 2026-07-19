@@ -1,0 +1,164 @@
+@import "./reset.css";
+@import "./tokens.css";
+
+/* ---- Base ------------------------------------------------------------ */
+
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+/* ---- Type ------------------------------------------------------------ */
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.04;
+  /* Floor is -0.04em; the display serif is already tight, so it sits well
+     inside that. Anything tighter and the letters touch. */
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-6);
+}
+h2 {
+  font-size: var(--step-4);
+}
+h3 {
+  font-size: var(--step-2);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  /*
+    --faint, not --line. The underline is how a link is identified, so it is a
+    UI affordance and owes 3:1 (WCAG 1.4.11); --line is a decorative hairline
+    at 1.35:1 and is invisible in that role.
+  */
+  text-decoration-color: var(--faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out-quart);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---- Focus ----------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 1px;
+}
+
+/* Never remove the ring without replacing it, this only suppresses the
+   mouse-click ring that `:focus-visible` already handles correctly. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---- Utilities ------------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-s);
+  left: var(--space-s);
+  z-index: var(--z-skip-link);
+  padding: var(--space-2xs) var(--space-s);
+  background: var(--ink);
+  color: var(--void);
+  font-size: var(--step--1);
+  border-radius: 2px;
+  transform: translateY(calc(-100% - var(--space-l)));
+  transition: transform var(--dur-fast) var(--ease-out-quart);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/*
+  The site's one horizontal container. Photographs escape it deliberately
+  (see the `bleed` span in Plate.astro); text never does.
+*/
+.shell {
+  width: min(100% - var(--gutter) * 2, var(--content-max));
+  margin-inline: auto;
+}
+
+.prose {
+  max-width: var(--measure);
+}
+
+/* ---- Exposure data --------------------------------------------------- */
+
+/*
+  EXIF rendered as typographic texture: mono, tabular figures, small caps
+  spacing. This is the one place technical data is allowed to be decorative.
+*/
+.exposure {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+
+/* ---- Entrance -------------------------------------------------------- */
+
+/*
+  Reveal on scroll, TRANSFORM ONLY, never opacity.
+
+  An opacity-gated reveal is the single most common way a beautiful page ships
+  blank: the transition only fires on intersection, so any renderer that does
+  not scroll (a crawler, a headless screenshot, a printed page, a reader that
+  jumps straight to an anchor) sees `opacity: 0` and nothing else. This cost us
+  four of five photographs the first time round.
+
+  Translating instead means the worst case is a frame sitting 20px low:
+  visible, readable, indexable. The effect is a bonus, never a precondition.
+
+  Photographs get their real fade for free anyway: they resolve out of the
+  `--tone` backdrop as the image decodes.
+*/
+html[data-reveal-ready] [data-reveal] {
+  transform: translateY(1.25rem);
+  transition: transform var(--dur-slow) var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+html[data-reveal-ready] [data-reveal][data-revealed] {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-reveal-ready] [data-reveal] {
+    transform: none;
+  }
+}

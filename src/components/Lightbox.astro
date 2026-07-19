@@ -1,0 +1,341 @@
+---
+/**
+ * Enlarged view for the plates on a page.
+ *
+ * Built on native <dialog>. `showModal()` gives us the focus trap, Escape to
+ * close, inertness of the page behind, top-layer rendering (so no z-index or
+ * `overflow: hidden` ancestor can ever clip it) and focus restore on close.
+ * All of it browser-native, none of it re-implemented and subtly wrong.
+ *
+ * Only one <img> exists. Opening a plate swaps its `src`/`srcset` from data
+ * attributes the plate carries, so a forty-photograph album never has forty
+ * full-resolution images in flight.
+ */
+import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
+---
+
+<dialog class="lightbox" aria-label="Enlarged photograph">
+  <div class="chrome">
+    <p class="counter exposure" aria-hidden="true"><span data-lb-index>1</span> / <span data-lb-total>1</span></p>
+    <button type="button" class="close" data-lb-close aria-label="Close enlarged view">
+      <X size={20} stroke-width={1.25} aria-hidden="true" focusable="false" />
+    </button>
+  </div>
+
+  <button type="button" class="step prev" data-lb-prev aria-label="Previous photograph">
+    <ChevronLeft size={24} stroke-width={1.25} aria-hidden="true" focusable="false" />
+  </button>
+
+  <figure class="stage">
+    <img data-lb-img alt="" width="1600" height="1067" />
+    <figcaption data-lb-caption></figcaption>
+  </figure>
+
+  <button type="button" class="step next" data-lb-next aria-label="Next photograph">
+    <ChevronRight size={24} stroke-width={1.25} aria-hidden="true" focusable="false" />
+  </button>
+
+  {/* Screen readers get the change announced; the visual caption is aria-hidden. */}
+  <p class="visually-hidden" role="status" aria-live="polite" data-lb-live></p>
+</dialog>
+
+<script>
+  type Item = {
+    trigger: HTMLButtonElement;
+    src: string;
+    srcset: string;
+    width: number;
+    height: number;
+    label: string;
+  };
+
+  const dialog = document.querySelector<HTMLDialogElement>(".lightbox");
+  const img = document.querySelector<HTMLImageElement>("[data-lb-img]");
+  const caption = document.querySelector<HTMLElement>("[data-lb-caption]");
+  const live = document.querySelector<HTMLElement>("[data-lb-live]");
+  const indexOut = document.querySelector<HTMLElement>("[data-lb-index]");
+  const totalOut = document.querySelector<HTMLElement>("[data-lb-total]");
+
+  const triggers = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-lightbox-item]"),
+  );
+
+  // No plates on this page, or the markup changed underneath us: leave the
+  // triggers as inert buttons rather than wiring up a half-working dialog.
+  if (dialog && img && caption && live && indexOut && totalOut && triggers.length > 0) {
+    const items: Item[] = triggers.map((trigger) => ({
+      trigger,
+      src: trigger.dataset.largeSrc ?? "",
+      srcset: trigger.dataset.largeSrcset ?? "",
+      width: Number(trigger.dataset.largeWidth ?? 1600),
+      height: Number(trigger.dataset.largeHeight ?? 1067),
+      label: trigger.dataset.label ?? "",
+    }));
+
+    let current = 0;
+    let scrollY = 0;
+
+    totalOut.textContent = String(items.length);
+
+    const preload = (index: number) => {
+      const item = items.at(index % items.length);
+      if (!item) return;
+      const warm = new Image();
+      warm.sizes = "100vw";
+      warm.srcset = item.srcset;
+      warm.src = item.src;
+    };
+
+    const show = (index: number) => {
+      // Wrap in both directions so the ends are never dead.
+      current = (index + items.length) % items.length;
+      const item = items[current];
+
+      img.srcset = item.srcset;
+      img.sizes = "100vw";
+      img.src = item.src;
+      // Real intrinsic dimensions keep the stage from reflowing between frames.
+      img.width = item.width;
+      img.height = item.height;
+      // The figcaption already carries the text visually; the dialog's own
+      // label plus the live region do the announcing, so the <img> would only
+      // duplicate it.
+      img.alt = "";
+
+      caption.textContent = item.label;
+      indexOut.textContent = String(current + 1);
+      live.textContent = `Photograph ${current + 1} of ${items.length}. ${item.label}`;
+
+      if (items.length > 1) {
+        preload(current + 1);
+        preload(current - 1 + items.length);
+      }
+    };
+
+    const open = (index: number) => {
+      scrollY = window.scrollY;
+      show(index);
+      dialog.showModal();
+      // Belt and braces: some engines still let the page behind scroll.
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = "100%";
+    };
+
+    const restore = () => {
+      document.body.style.position = "";
+      document.body.style.top = "";
+      document.body.style.width = "";
+      window.scrollTo({ top: scrollY, behavior: "instant" });
+      // Return the reader to the plate they opened, not the top of the page.
+      items[current]?.trigger.focus({ preventScroll: true });
+    };
+
+    for (const [index, item] of items.entries()) {
+      item.trigger.addEventListener("click", () => open(index));
+    }
+
+    document.querySelector("[data-lb-close]")?.addEventListener("click", () => dialog.close());
+    document.querySelector("[data-lb-prev]")?.addEventListener("click", () => show(current - 1));
+    document.querySelector("[data-lb-next]")?.addEventListener("click", () => show(current + 1));
+
+    dialog.addEventListener("close", restore);
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        show(current - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        show(current + 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        show(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        show(items.length - 1);
+      }
+      // Escape is handled natively by <dialog>.
+    });
+
+    // Clicking the backdrop closes. The dialog fills the viewport, so we test
+    // whether the pointer actually landed on a child rather than on the padding.
+    dialog.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      if (target === dialog || target.classList.contains("stage")) dialog.close();
+    });
+
+    // Horizontal swipe to page, vertical swipe down to dismiss.
+    let startX = 0;
+    let startY = 0;
+    dialog.addEventListener(
+      "touchstart",
+      (event) => {
+        const touch = event.changedTouches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+      },
+      { passive: true },
+    );
+
+    dialog.addEventListener(
+      "touchend",
+      (event) => {
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+        const THRESHOLD = 48;
+
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > THRESHOLD) {
+          show(dx < 0 ? current + 1 : current - 1);
+        } else if (dy > THRESHOLD * 2 && Math.abs(dx) < THRESHOLD) {
+          dialog.close();
+        }
+      },
+      { passive: true },
+    );
+  }
+</script>
+
+<style>
+  .lightbox {
+    /* The dialog IS the viewport; the stage inside it is the layout. */
+    width: 100vw;
+    max-width: 100vw;
+    height: 100svh;
+    max-height: 100svh;
+    padding: 0;
+    border: none;
+    background: var(--void);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .lightbox::backdrop {
+    background: oklch(0.08 0 0 / 0.94);
+  }
+
+  /* Entrance. Opacity and scale only, both compositor-friendly. */
+  .lightbox[open] {
+    animation: lb-in var(--dur) var(--ease-out-expo);
+  }
+  .lightbox[open]::backdrop {
+    animation: lb-fade var(--dur) var(--ease-out-quart);
+  }
+
+  @keyframes lb-in {
+    from {
+      opacity: 0;
+      scale: 0.985;
+    }
+  }
+  @keyframes lb-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .chrome {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-s) var(--gutter);
+  }
+
+  .counter {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .close,
+  .step {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    transition: color var(--dur-fast) var(--ease-out-quart);
+  }
+
+  .close {
+    /* 44px minimum hit area, the pointer target, not the glyph. */
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-end: calc(var(--space-2xs) * -1);
+  }
+
+  .close:hover,
+  .step:hover,
+  .close:focus-visible,
+  .step:focus-visible {
+    color: var(--ink-max);
+  }
+
+  .step {
+    position: absolute;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    z-index: 2;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .prev {
+    inset-inline-start: max(var(--space-2xs), calc(var(--gutter) - 1rem));
+  }
+  .next {
+    inset-inline-end: max(var(--space-2xs), calc(var(--gutter) - 1rem));
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-s);
+    height: 100%;
+    margin: 0;
+    /* Clear the chrome above and the caption below. */
+    padding: calc(var(--space-2xl) + var(--space-s)) var(--gutter) var(--space-xl);
+  }
+
+  .stage img {
+    max-width: 100%;
+    /* Height is what actually constrains a landscape photograph here; without
+       this the image overflows the flex container on short viewports. */
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: zoom-out;
+  }
+
+  .stage figcaption {
+    flex-shrink: 0;
+    max-width: var(--measure);
+    text-align: center;
+    font-size: var(--step--1);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  /* On phones the side arrows would sit on top of the photograph. Swipe covers
+     navigation there, and the chrome close button covers dismissal. */
+  @media (max-width: 47.99rem) {
+    .step {
+      display: none;
+    }
+    .stage {
+      padding-inline: var(--space-2xs);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox[open],
+    .lightbox[open]::backdrop {
+      animation: none;
+    }
+  }
+</style>

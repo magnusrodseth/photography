@@ -1,0 +1,118 @@
+---
+import { Font } from "astro:assets";
+import SEO from "../components/SEO.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import ComingSoon from "../components/ComingSoon.astro";
+import "../styles/global.css";
+import { site, isLive } from "../config";
+
+type Props = {
+  title?: string;
+  exactTitle?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  type?: "website" | "article";
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Album pages hide the header until scroll so the opening frame lands clean. */
+  quietHeader?: boolean;
+};
+
+const { quietHeader = false, ...seo } = Astro.props;
+
+/*
+  The launch gate lives here rather than in each page, so it is impossible to
+  add a new route that forgets it: while SITE_LIVE is not "true", every single
+  route renders the holding page and the real content is never emitted at all.
+*/
+const seoProps = isLive
+  ? seo
+  : {
+      exactTitle: site.title,
+      description: `${site.tagline} by ${site.name}. Coming soon.`,
+      noindex: true,
+    };
+---
+
+<!doctype html>
+<html lang={site.locale} data-quiet-header={quietHeader ? "" : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {isLive && <link rel="sitemap" href="/sitemap-index.xml" />}
+    {
+      isLive && (
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={site.title}
+          href={new URL("/rss.xml", Astro.site ?? site.url).href}
+        />
+      )
+    }
+
+    <meta name="theme-color" content="#1f1f1f" />
+
+    {/* Self-hosted, subset, with CLS-safe fallback metrics. No third-party request. */}
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-sans" preload />
+    <Font cssVariable="--font-mono" />
+
+    <SEO {...seoProps} />
+  </head>
+
+  <body>
+    {
+      isLive ? (
+        <>
+          <a class="skip-link" href="#main">
+            Skip to content
+          </a>
+          <SiteHeader />
+          <main id="main" tabindex="-1">
+            <slot />
+          </main>
+          <SiteFooter />
+        </>
+      ) : (
+        <main id="main" tabindex="-1">
+          <ComingSoon />
+        </main>
+      )
+    }
+
+    <script>
+      // Reveal-on-scroll. Enabled only once we have confirmed IntersectionObserver
+      // exists, the CSS keeps content visible until this flag is set, so a
+      // headless renderer or a JS failure ships a readable page, never a blank one.
+      if ("IntersectionObserver" in window) {
+        document.documentElement.dataset.revealReady = "";
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              (entry.target as HTMLElement).dataset.revealed = "";
+              observer.unobserve(entry.target);
+            }
+          },
+          // Fire slightly before the element reaches the fold so the transition
+          // has run its course by the time it is properly in view.
+          { rootMargin: "0px 0px -12% 0px", threshold: 0.01 },
+        );
+
+        for (const el of document.querySelectorAll("[data-reveal]")) {
+          observer.observe(el);
+        }
+      }
+    </script>
+  </body>
+</html>

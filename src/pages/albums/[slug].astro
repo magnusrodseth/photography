@@ -1,0 +1,213 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import { ArrowLeft } from "@lucide/astro";
+import Base from "../../layouts/Base.astro";
+import Plate from "../../components/Plate.astro";
+import Lightbox from "../../components/Lightbox.astro";
+import { site, isLive } from "../../config";
+
+export const getStaticPaths = (async () => {
+  // Before launch, album routes are not emitted at all. The holding page is not
+  // a mask over real pages; the real pages do not exist in the build.
+  if (!isLive) return [];
+  const albums = await getCollection("albums", ({ data }) => !data.draft);
+  return albums.map((album) => ({ params: { slug: album.id }, props: { album } }));
+}) satisfies GetStaticPaths;
+
+const { album } = Astro.props;
+const { data } = album;
+
+const fmtLong = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(date);
+
+const dateRange =
+  data.endDate && data.endDate.valueOf() !== data.date.valueOf()
+    ? `${fmtLong(data.date)} – ${fmtLong(data.endDate)}`
+    : fmtLong(data.date);
+
+const description =
+  data.description ?? data.standfirst ?? `${data.title}, photographs by ${site.name}.`;
+
+const socialImage = data.cover?.src ?? data.photos[0]?.src.src;
+
+// ImageGallery with per-photograph ImageObjects. Google Images reads this, and
+// on a site whose entire payload is photographs it is the structured data that
+// actually matters.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ImageGallery",
+  name: data.title,
+  description,
+  url: `${site.url}/albums/${album.id}`,
+  datePublished: data.date.toISOString(),
+  inLanguage: site.locale,
+  author: { "@type": "Person", name: site.author.name, url: site.author.url },
+  copyrightHolder: { "@type": "Person", name: site.author.name },
+  ...(data.location ? { contentLocation: { "@type": "Place", name: data.location } } : {}),
+  associatedMedia: data.photos.map((photo) => ({
+    "@type": "ImageObject",
+    contentUrl: new URL(photo.src.src, site.url).href,
+    description: photo.alt,
+    ...(photo.caption ? { caption: photo.caption } : {}),
+    ...(photo.takenAt ? { dateCreated: photo.takenAt.toISOString() } : {}),
+    ...(photo.location ? { contentLocation: { "@type": "Place", name: photo.location } } : {}),
+    width: photo.src.width,
+    height: photo.src.height,
+    creator: { "@type": "Person", name: site.author.name },
+    creditText: site.author.name,
+    copyrightNotice: `© ${data.date.getFullYear()} ${site.author.name}`,
+    ...(Object.values(photo.exposure).some(Boolean)
+      ? {
+          exifData: [
+            photo.exposure.camera && {
+              "@type": "PropertyValue",
+              name: "Camera",
+              value: photo.exposure.camera,
+            },
+            photo.exposure.focalLength && {
+              "@type": "PropertyValue",
+              name: "FocalLength",
+              value: photo.exposure.focalLength,
+            },
+            photo.exposure.aperture && {
+              "@type": "PropertyValue",
+              name: "FNumber",
+              value: photo.exposure.aperture,
+            },
+            photo.exposure.shutter && {
+              "@type": "PropertyValue",
+              name: "ExposureTime",
+              value: photo.exposure.shutter,
+            },
+            photo.exposure.iso && {
+              "@type": "PropertyValue",
+              name: "ISOSpeedRatings",
+              value: String(photo.exposure.iso),
+            },
+          ].filter(Boolean),
+        }
+      : {}),
+  })),
+};
+---
+
+<Base
+  title={data.title}
+  description={description}
+  image={socialImage}
+  imageAlt={data.coverAlt ?? data.photos[0]?.alt}
+  type="article"
+  publishedTime={data.date}
+  jsonLd={jsonLd}
+>
+  <article>
+    <header class="album-head shell">
+      <p class="back">
+        <a href="/">
+          <ArrowLeft size={15} stroke-width={1.5} aria-hidden="true" focusable="false" />
+          Albums
+        </a>
+      </p>
+
+      <h1>{data.title}</h1>
+
+      {data.standfirst && <p class="standfirst">{data.standfirst}</p>}
+
+      <p class="stamp exposure">
+        {data.location && <>{data.location} · </>}
+        <time datetime={data.date.toISOString()}>{dateRange}</time>
+        {data.photos.length > 0 && <> · {data.photos.length} frames</>}
+      </p>
+    </header>
+
+    {
+      data.photos.length === 0 ? (
+        <p class="shell prose empty">This album has no photographs in it yet.</p>
+      ) : (
+        <div class="plates shell">
+          {data.photos.map((photo, index) => (
+            <Plate
+              src={photo.src}
+              alt={photo.alt}
+              caption={photo.caption}
+              location={photo.location}
+              takenAt={photo.takenAt}
+              exposure={photo.exposure}
+              span={photo.span}
+              tone={photo.tone}
+              parallax={photo.parallax}
+              index={index}
+            />
+          ))}
+        </div>
+      )
+    }
+  </article>
+
+  {data.photos.length > 0 && <Lightbox />}
+</Base>
+
+<style>
+  .album-head {
+    padding-block: clamp(var(--space-2xl), 14vh, var(--space-4xl)) var(--space-2xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+  }
+
+  .back a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3xs);
+    font-size: var(--step--1);
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  /* The arrow leads the eye out of the album; nudging it on hover says so. */
+  .back a :global(svg) {
+    transition: translate var(--dur-fast) var(--ease-out-quart);
+  }
+
+  .back a:hover :global(svg) {
+    translate: -0.15em 0;
+  }
+
+  .back a:hover {
+    color: var(--ink);
+  }
+
+  h1 {
+    margin: 0;
+    max-width: 16ch;
+  }
+
+  .standfirst {
+    max-width: var(--measure);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  .plates {
+    display: flex;
+    flex-direction: column;
+    /* The breathing room between frames. Wide on purpose: a photograph needs
+       silence around it more than it needs neighbours. */
+    gap: var(--space-4xl);
+    padding-block-end: var(--space-2xl);
+  }
+
+  .empty {
+    color: var(--muted);
+    padding-block-end: var(--space-2xl);
+  }
+
+  @media (max-width: 47.99rem) {
+    .plates {
+      gap: var(--space-3xl);
+    }
+  }
+</style>

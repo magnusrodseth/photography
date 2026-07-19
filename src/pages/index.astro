@@ -1,0 +1,261 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import { site } from "../config";
+
+const albums = (await getCollection("albums", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const frameCount = albums.reduce((total, album) => total + album.data.photos.length, 0);
+
+const fmt = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(date);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: site.title,
+  description: site.description,
+  url: site.url,
+  inLanguage: site.locale,
+  author: {
+    "@type": "Person",
+    name: site.author.name,
+    url: site.author.url,
+  },
+  hasPart: albums.map((album) => ({
+    "@type": "ImageGallery",
+    name: album.data.title,
+    url: `${site.url}/albums/${album.id}`,
+    datePublished: album.data.date.toISOString(),
+    ...(album.data.location
+      ? { contentLocation: { "@type": "Place", name: album.data.location } }
+      : {}),
+  })),
+};
+---
+
+<Base description={site.description} jsonLd={jsonLd}>
+  <section class="opening shell">
+    <h1>
+      <span class="line-a">Photographs</span>
+      <span class="line-b">by Magnus Rødseth</span>
+    </h1>
+
+    {/* Edit this. It is the one piece of real voice on the page. */}
+    <p class="standfirst">
+      I picked up a camera in July 2026. What I actually want to photograph is
+      not yet known, including to me.
+    </p>
+
+    {
+      frameCount > 0 && (
+        <p class="tally exposure">
+          {frameCount} {frameCount === 1 ? "frame" : "frames"} · {albums.length}{" "}
+          {albums.length === 1 ? "album" : "albums"}
+        </p>
+      )
+    }
+  </section>
+
+  {
+    albums.length === 0 ? (
+      <section class="shell empty">
+        <p class="prose">
+          Nothing developed yet. The first album goes up once the first roll is
+          worth showing.
+        </p>
+      </section>
+    ) : (
+      <ol class="albums" role="list">
+        {albums.map((album, index) => {
+          const cover = album.data.cover ?? album.data.photos[0]?.src;
+          const coverAlt = album.data.coverAlt ?? album.data.photos[0]?.alt ?? album.data.title;
+          const tone = album.data.photos[0]?.tone ?? "oklch(0.17 0 0)";
+          const count = album.data.photos.length;
+
+          return (
+            <li class="album" data-reveal style={`--tone: ${tone};`}>
+              <a href={`/albums/${album.id}`}>
+                {cover && (
+                  <div class="cover">
+                    <Image
+                      src={cover}
+                      alt={coverAlt}
+                      widths={[480, 768, 1024, 1440]}
+                      sizes="(min-width: 62rem) 46rem, calc(100vw - 2 * var(--gutter, 2.5rem))"
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchpriority={index === 0 ? "high" : "auto"}
+                      quality={80}
+                    />
+                  </div>
+                )}
+
+                <div class="album-meta">
+                  <h2>{album.data.title}</h2>
+                  {album.data.standfirst && <p class="blurb">{album.data.standfirst}</p>}
+                  <p class="stamp exposure">
+                    {album.data.location && <>{album.data.location} · </>}
+                    <time datetime={album.data.date.toISOString()}>{fmt(album.data.date)}</time>
+                    {count > 0 && <> · {count} frames</>}
+                  </p>
+                </div>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    )
+  }
+</Base>
+
+<style>
+  /* ---- Opening ------------------------------------------------------- */
+
+  .opening {
+    /* Clears the sticky masthead and gives the title room to be a title. */
+    padding-block: clamp(var(--space-3xl), 18vh, var(--space-4xl)) var(--space-2xl);
+  }
+
+  h1 {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  /*
+    The one expressive move on the page: the two halves of the title sit at
+    different sizes and the second hangs indented off the first. Asymmetry from
+    type alone, no ornament, no rule, no eyebrow.
+  */
+  .line-a {
+    font-size: var(--step-6);
+    line-height: 0.92;
+  }
+
+  .line-b {
+    font-size: clamp(1.2rem, 0.6rem + 3vw, 2.6rem);
+    line-height: 1.1;
+    font-style: italic;
+    color: var(--muted);
+    margin-inline-start: clamp(0.25rem, 4vw, 5rem);
+    margin-block-start: clamp(0.25rem, 1.2vw, 0.9rem);
+  }
+
+  .standfirst {
+    max-width: var(--measure-tight);
+    margin-block-start: var(--space-xl);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  .tally {
+    margin-block-start: var(--space-m);
+  }
+
+  .empty {
+    padding-block: var(--space-2xl) var(--space-4xl);
+    color: var(--muted);
+  }
+
+  /* ---- Albums -------------------------------------------------------- */
+
+  .albums {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4xl);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .album a {
+    display: grid;
+    align-items: end;
+    gap: var(--space-m);
+    text-decoration: none;
+
+    width: min(100% - var(--gutter) * 2, var(--content-max));
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 62rem) {
+    .album a {
+      grid-template-columns: minmax(0, 46rem) minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+
+    /* Alternate which side the photograph takes, so scrolling the index has a
+       cadence rather than being a rhythm-free stack. */
+    .album:nth-child(even) a {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 46rem);
+    }
+    .album:nth-child(even) .cover {
+      order: 2;
+    }
+    .album:nth-child(even) .album-meta {
+      order: 1;
+      text-align: end;
+    }
+  }
+
+  .cover {
+    overflow: hidden;
+    background: var(--tone);
+  }
+
+  .cover img {
+    width: 100%;
+    height: auto;
+    transition: scale var(--dur-slow) var(--ease-out-expo);
+  }
+
+  .album a:hover .cover img,
+  .album a:focus-visible .cover img {
+    scale: 1.02;
+  }
+
+  .album-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    padding-block-end: var(--space-2xs);
+  }
+
+  h2 {
+    font-size: var(--step-4);
+    /* The album title is the visible link target; underline only on intent. */
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.14em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out-quart);
+  }
+
+  .album a:hover h2,
+  .album a:focus-visible h2 {
+    text-decoration-color: var(--line);
+  }
+
+  .blurb {
+    max-width: var(--measure-tight);
+    color: var(--muted);
+    font-size: var(--step-0);
+  }
+
+  .album:nth-child(even) .blurb {
+    /* Keep the ragged edge on the outside when the columns flip. */
+    margin-inline-start: auto;
+  }
+
+  @media (max-width: 61.99rem) {
+    .albums {
+      gap: var(--space-3xl);
+    }
+  }
+</style>

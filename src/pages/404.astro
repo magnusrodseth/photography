@@ -1,0 +1,34 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base exactTitle="Not found" description="That page does not exist." noindex>
+  <section class="shell page">
+    <h1>Nothing here</h1>
+    <p class="prose">
+      That frame did not make the edit, or the address is wrong.
+    </p>
+    <p><a href="/">Back to the albums</a></p>
+  </section>
+</Base>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+    padding-block: clamp(var(--space-3xl), 22vh, var(--space-4xl)) var(--space-4xl);
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  p {
+    color: var(--muted);
+  }
+
+  a {
+    color: var(--ink);
+  }
+</style>

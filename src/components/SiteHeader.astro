@@ -1,0 +1,155 @@
+---
+import { nav, site } from "../config";
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+---
+
+<header class="masthead">
+  {/*
+    A miniature of the index hero: same serif, same roman/italic pairing, same
+    order. The masthead and the h1 read as one idea at two sizes rather than
+    two unrelated pieces of branding.
+  */}
+  <a class="wordmark" href="/">
+    <span class="what">{site.tagline}</span>
+    <span class="by">by {site.name}</span>
+  </a>
+
+  <nav aria-label="Primary">
+    <ul role="list">
+      {
+        nav.map((item) => {
+          const isExternal = "external" in item && item.external;
+          const isCurrent = !isExternal && item.href === path;
+          return (
+            <li class:list={[isExternal && "offsite"]}>
+              <a
+                href={item.href}
+                aria-current={isCurrent ? "page" : undefined}
+                {...(isExternal ? { rel: "me" } : {})}
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </nav>
+</header>
+
+<style>
+  /*
+    Deliberately almost nothing. On a photography site the chrome's job is to
+    be findable and then get out of the way, every pixel it takes is a pixel
+    not showing a photograph.
+  */
+  .masthead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-m);
+
+    padding: var(--space-s) var(--gutter);
+    background: color-mix(in oklab, var(--void) 82%, transparent);
+    /* The one blur on the site, and it is load-bearing: photographs scroll
+       under this bar, and without it the wordmark becomes unreadable on a
+       bright frame. Not decoration. */
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    border-block-end: 1px solid transparent;
+    transition: border-color var(--dur) var(--ease-out-quart);
+  }
+
+  /* A hairline appears only once the page has moved, so the opening frame of an
+     album is not boxed in by a rule at rest. */
+  @supports (animation-timeline: scroll()) {
+    .masthead {
+      animation: masthead-settle linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 6rem;
+    }
+    @keyframes masthead-settle {
+      to {
+        border-block-end-color: var(--line-soft);
+      }
+    }
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    /* A single space of separation, set in the type itself rather than a rule. */
+    gap: 0.3em;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .what {
+    color: var(--ink);
+  }
+
+  .by {
+    font-style: italic;
+    /* Optically smaller: italics of this serif read larger than the roman at
+       the same size, so matching them makes the attribution shout. */
+    font-size: 0.82em;
+    color: var(--muted);
+    transition: color var(--dur-fast) var(--ease-out-quart);
+  }
+
+  .wordmark:hover .by {
+    color: var(--ink);
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    font-size: var(--step--1);
+    color: var(--muted);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out-quart);
+  }
+
+  nav a:hover {
+    color: var(--ink);
+  }
+
+  nav a[aria-current="page"] {
+    color: var(--ink);
+  }
+
+  @media (max-width: 34rem) {
+    /* "Photographs" alone carries it at phone width; the attribution is on
+       every page below anyway. */
+    .by {
+      display: none;
+    }
+    nav ul {
+      gap: var(--space-s);
+    }
+    /*
+      The masthead is sticky, so a second row costs ~19% of a phone viewport for
+      the whole session. Dropping the off-site link keeps it to one row; it is
+      still in the footer, where a "go elsewhere" link belongs anyway.
+    */
+    .offsite {
+      display: none;
+    }
+  }
+</style>

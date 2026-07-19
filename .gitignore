@@ -1,0 +1,40 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# vercel
+.vercel/
+
+# Photographs under src/content/albums/ ARE committed. They are the content,
+# and the import script has already downscaled them to 2560px. Untouched
+# camera originals must never land here; keep those outside the repo.
+*.ARW
+*.CR2
+*.NEF
+*.RAF
+*.DNG
+
+# Local-only demo album of synthetic images, used to preview layout before real
+# photographs exist. Never committed; delete the directory when you no longer
+# need it. Named `demo-` so it cannot collide with a real album slug.
+/src/content/albums/demo-*/

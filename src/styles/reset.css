@@ -1,0 +1,86 @@
+/* Modern reset. Only what earns its place. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Not `scroll-behavior: smooth` globally: it hijacks lightbox scroll
+     restoration and in-page jumps. Applied per-interaction instead. */
+}
+
+body {
+  min-height: 100svh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  overflow-wrap: break-word;
+}
+
+ul[role="list"],
+ol[role="list"] {
+  list-style: none;
+  padding: 0;
+}
+
+/* `hidden` must win over any later `display` declaration. */
+[hidden] {
+  display: none !important;
+}
+
+/*
+  Reduced motion: belt and braces. Tokens already collapse durations, but a
+  third-party or inline animation that never reads a token still gets caught.
+  `0.01ms` rather than `0` so animationend / transitionend still fire and any
+  logic waiting on them does not deadlock.
+*/
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

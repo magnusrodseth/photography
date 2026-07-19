@@ -1,0 +1,69 @@
+---
+import Base from "../layouts/Base.astro";
+import { site } from "../config";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  name: `About, ${site.name}`,
+  url: `${site.url}/about`,
+  mainEntity: {
+    "@type": "Person",
+    name: site.author.name,
+    url: site.author.url,
+    sameAs: [site.homepage],
+  },
+};
+---
+
+<Base
+  exactTitle="About Magnus Rødseth"
+  description={`About the photographs, and the camera that takes them. ${site.name}.`}
+  jsonLd={jsonLd}
+>
+  <section class="shell page">
+    <h1>About</h1>
+
+    {/* All of this is yours to rewrite. It is a starting point, not a fixture. */}
+    <div class="prose body">
+      <p>
+        I am a software engineer in Oslo. In July 2026 I bought a secondhand Sony
+        RX100 III, mostly because I wanted a hobby where I am a beginner again and
+        where the friction is the point rather than something to design away,
+        quite unlike my day to day working life.
+      </p>
+
+      <p>
+        This site is where the good frames end up, or whatever I deemed
+        &ldquo;good&rdquo; at the point of capture.
+      </p>
+
+      <p>
+        I write about other things at <a href={site.homepage} rel="me">magnusrodseth.com</a>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(var(--space-2xl), 14vh, var(--space-4xl)) var(--space-2xl);
+  }
+
+  h1 {
+    margin-block-end: var(--space-l);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+    font-size: var(--step-1);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .body a {
+    color: var(--ink);
+  }
+</style>
