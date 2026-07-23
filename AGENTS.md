@@ -51,6 +51,47 @@ Re-running on the same source is idempotent and will not clobber your prose.
 
 New albums land as `draft: true`. Set `draft: false` to publish.
 
+## Camera workflow (upstream of the site)
+
+The pipeline that produces the photographs this site publishes. Skills in
+`.claude/skills/` automate each stage; work from this repo when the SD card or
+the LaCie is connected.
+
+**Hardware and volumes**
+
+- Camera: Sony RX100 III (`DSC-RX100M3`), writes RAW+JPEG pairs (12-bit ARW)
+- Card: single SanDisk Extreme 128GB. Mounts under `/Volumes/` with a label
+  that has changed before — find it by globbing `/Volumes/*/DCIM`, images in
+  `DCIM/100MSDCF`
+- Archive: LaCie 1TB at `/Volumes/Lacie`, one folder per shoot in
+  `/Volumes/Lacie/Fotografi/YYYY-MM-DD <name>/`, rejects in `_Utkast/` inside it
+- Editor: RapidRAW (`/Applications/RapidRAW.app`), source checkout at
+  `~/dev/personal/RapidRAW`, upstream `github.com/CyberTimon/RapidRAW`
+
+**Iron rules**
+
+1. Nothing is deleted from the card until every file is checksum-verified on
+   the LaCie (`import-shoot` skill enforces this)
+2. Culling moves frames to `_Utkast/`; deleting `_Utkast/` is a human act
+3. Camera originals never enter this repo (see Do Not). The site receives
+   RapidRAW-exported JPEGs via `bun run import`
+
+**Stages → skills**
+
+| Stage | Skill |
+|---|---|
+| Card in, land the shoot on the LaCie | `import-shoot` |
+| Ratings set in RapidRAW, act on them | `cull-shoot` |
+| Edit, or any question about the editor | `rapidraw` |
+| Camera settings and failure patterns | `rx100-settings` |
+| Weather → what to shoot | `plan-shoot` |
+| Review a shoot, find the lesson | `critique-shoot` |
+
+Theory notes live in the vault (`~/dev/personal/vault`): the practice plan
+(`RX100 III - Øvingsplan Uke 1`), exposure compensation
+(`Eksponeringskompensasjon - Tommelfingerregler`), and RapidRAW verification
+(`RapidRAW - Oppsett og ARW-verifisering`).
+
 ## Project Structure
 
 ```
