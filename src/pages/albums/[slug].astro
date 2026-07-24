@@ -11,7 +11,9 @@ export const getStaticPaths = (async () => {
   // Before launch, album routes are not emitted at all. The holding page is not
   // a mask over real pages; the real pages do not exist in the build.
   if (!isLive) return [];
-  const albums = await getCollection("albums", ({ data }) => !data.draft);
+  // Drafts render in dev so work-in-progress albums can be judged locally;
+  // production builds still exclude them.
+  const albums = await getCollection("albums", ({ data }) => import.meta.env.DEV || !data.draft);
   return albums.map((album) => ({ params: { slug: album.id }, props: { album } }));
 }) satisfies GetStaticPaths;
 
