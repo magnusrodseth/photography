@@ -28,10 +28,28 @@ Right rail: Adjustments, Crop & Transform, Masks, Presets, Export, Metadata, AI.
 
 ## Recipes
 
-- **Overcast base** (saved as preset by the user, name like "Overskyet"): highlights −70, shadows +20, whites −10, blacks −5. Apply as starting point on any gray-sky frame, then fine-tune.
+- **Overcast base**, saved as the user preset **"Overcast"** (created 24.07.2026; preset names are in English): highlights −70, shadows +20, whites −10, blacks −5. Apply as starting point on any gray-sky frame, then fine-tune.
+
+## Presets store
+
+- Location: `~/Library/Application Support/io.github.CyberTimon.RapidRAW/presets/presets.json`, a JSON array of `{"preset": {id, name, adjustments, presetType}}` and `{"folder": {id, name, children}}` entries.
+- `adjustments` is partial by design: a preset stores only the keys it changes and is applied as a shallow merge over the current adjustments (`PresetsPanel.tsx` spread). `presetType: "tool"` = partial; `"style"` captures every copyable key.
+- **Never edit presets.json while the app runs**: the frontend loads it once at startup and rewrites the whole file from memory on any preset mutation (500 ms debounced), clobbering external edits. Quit the app, edit, relaunch.
+- Downloaded community presets land in a folder literally named "Community" pinned to the top; user presets append to the root list below it.
 - Masks beat global sliders for skies (linear gradient from top, extra −0.5 EV and more highlight pull).
 - Warmth: Temperature +5 to +10; white fabric should read cream and gray hair silver — hair going yellow means overshoot.
 - Restraint is the house style: lowered white point, shadows lifted a little, saturation −5 to −10 with subject colors protected.
+
+## Per-image edit tutorials
+
+When walking Magnus through developing frames, one block per frame, structured, never prose paragraphs (his explicit ask, 24.07.2026):
+
+- **Story**: one line, why the frame survived the cull; every step must serve it
+- **Move**: the single structural edit (crop, commit-to-dark, monochrome), or "none"
+- **Steps**: numbered, in strict order crop/straighten → white balance (pipette) → tone (preset/tone mapper, sliders with starting values) → masks → color/HSL → noise reduction
+- **Watch**: the one thing to verify before moving on (clipping, halos, cream-tinted fur)
+
+Name controls exactly as the UI names them and always give a concrete starting value.
 
 ## Install and updates
 

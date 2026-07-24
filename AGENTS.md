@@ -64,7 +64,7 @@ the LaCie is connected.
   that has changed before — find it by globbing `/Volumes/*/DCIM`, images in
   `DCIM/100MSDCF`
 - Archive: LaCie 1TB at `/Volumes/Lacie`, one folder per shoot in
-  `/Volumes/Lacie/Fotografi/YYYY-MM-DD <name>/`, rejects in `_Utkast/` inside it
+  `/Volumes/Lacie/Fotografi/YYYY-MM-DD <name>/`, keepers only after culling
 - Editor: RapidRAW (`/Applications/RapidRAW.app`), source checkout at
   `~/dev/personal/RapidRAW`, upstream `github.com/CyberTimon/RapidRAW`
 
@@ -72,7 +72,8 @@ the LaCie is connected.
 
 1. Nothing is deleted from the card until every file is checksum-verified on
    the LaCie (`import-shoot` skill enforces this)
-2. Culling moves frames to `_Utkast/`; deleting `_Utkast/` is a human act
+2. Culling deletes rejects (5 = keep; 1 or unrated = reject), but only after
+   Magnus confirms in-session that rating is done (`cull-shoot` skill)
 3. Camera originals never enter this repo (see Do Not). The site receives
    RapidRAW-exported JPEGs via `bun run import`
 
@@ -86,6 +87,7 @@ the LaCie is connected.
 | Camera settings and failure patterns | `rx100-settings` |
 | Weather → what to shoot | `plan-shoot` |
 | Review a shoot, find the lesson | `critique-shoot` |
+| Keepers chosen, put them on the site | `publish-album` |
 
 Theory notes live in the vault (`~/dev/personal/vault`): the practice plan
 (`RX100 III - Øvingsplan Uke 1`), exposure compensation
