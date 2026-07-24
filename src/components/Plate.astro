@@ -45,15 +45,24 @@ const {
 // it is almost always the LCP element.
 const isLeading = index < 2;
 
+// Every plate is capped so the whole photograph fits in the viewport without
+// scrolling. Keep in sync with --plate-max-h in the style block below.
+const PLATE_MAX_VH = 85;
+const aspect = src.width / src.height;
+
 // Rendered widths per span, used to build an honest `sizes` attribute. Getting
 // this wrong is the most common way a "responsive" image still ships 3x the
-// bytes it needs on a phone.
+// bytes it needs on a phone. Each span is also bounded by the height cap: a
+// plate never grows taller than the viewport, so its width never exceeds
+// aspect × cap.
+const heightCap = `${(aspect * PLATE_MAX_VH).toFixed(1)}svh`;
+const shellWidth = "calc(100vw - 2 * var(--gutter, 2.5rem))";
 const SIZES: Record<Span, string> = {
-  bleed: "100vw",
-  full: "(min-width: 78rem) 78rem, calc(100vw - 2 * var(--gutter, 2.5rem))",
-  wide: "(min-width: 62rem) 62rem, calc(100vw - 2 * var(--gutter, 2.5rem))",
-  inset: "(min-width: 42rem) 42rem, calc(100vw - 2 * var(--gutter, 2.5rem))",
-  narrow: "(min-width: 28rem) 28rem, calc(100vw - 2 * var(--gutter, 2.5rem))",
+  bleed: `min(${shellWidth}, ${heightCap})`,
+  full: `min(78rem, ${shellWidth}, ${heightCap})`,
+  wide: `min(62rem, ${shellWidth}, ${heightCap})`,
+  inset: `min(42rem, ${shellWidth}, ${heightCap})`,
+  narrow: `min(28rem, ${shellWidth}, ${heightCap})`,
 };
 
 // A larger derivative for the lightbox, capped at the source width so we never
@@ -84,7 +93,7 @@ const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
   class="plate"
   data-span={span}
   data-reveal
-  style={`--tone: ${tone};`}
+  style={`--tone: ${tone}; --aspect: ${aspect.toFixed(4)};`}
 >
   <button
     class="viewport"
@@ -131,6 +140,11 @@ const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
 
 <style>
   .plate {
+    /* No photograph is ever taller than this: the whole frame must fit in the
+       viewport without scrolling. svh, so mobile browser chrome cannot push
+       the bottom edge out of view. Mirrored in PLATE_MAX_VH above, which bakes
+       the same cap into `sizes`. */
+    --plate-max-h: 85svh;
     margin: 0 auto;
     width: var(--w, 100%);
   }
@@ -139,24 +153,28 @@ const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
     Span widths. Explicit rather than a 12-column grid: with five spans and one
     axis, arithmetic on max-widths is far easier to reason about, and to retune
     at 1am when an album does not breathe right.
+
+    Every span is additionally bounded by the height cap: width never exceeds
+    aspect × --plate-max-h, so a tall frame narrows instead of overflowing the
+    viewport.
   */
   .plate[data-span="bleed"] {
-    --w: 100vw;
-    /* Escape the shell without a wrapper, and without 100vw's scrollbar overflow. */
-    margin-inline: calc(50% - 50vw);
-    max-width: 100vw;
+    /* Still escapes the shell, but keeps a gutter of air on each side rather
+       than running edge to edge. */
+    --w: min(100vw - 2 * var(--gutter), var(--aspect) * var(--plate-max-h));
+    margin-inline: calc(50% - var(--w) / 2);
   }
   .plate[data-span="full"] {
-    --w: min(100%, var(--content-max));
+    --w: min(100%, var(--content-max), var(--aspect) * var(--plate-max-h));
   }
   .plate[data-span="wide"] {
-    --w: min(100%, 62rem);
+    --w: min(100%, 62rem, var(--aspect) * var(--plate-max-h));
   }
   .plate[data-span="inset"] {
-    --w: min(100%, 42rem);
+    --w: min(100%, 42rem, var(--aspect) * var(--plate-max-h));
   }
   .plate[data-span="narrow"] {
-    --w: min(100%, 28rem);
+    --w: min(100%, 28rem, var(--aspect) * var(--plate-max-h));
   }
 
   /*
@@ -177,15 +195,11 @@ const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
     }
   }
 
-  /* Below that, every plate is simply the column. */
+  /* Below that, every plate is simply the column; the height cap still holds. */
   @media (max-width: 47.99rem) {
     .plate[data-span] {
-      --w: 100%;
-      margin-inline: 0;
-    }
-    .plate[data-span="bleed"] {
-      --w: 100vw;
-      margin-inline: calc(50% - 50vw);
+      --w: min(100%, var(--aspect) * var(--plate-max-h));
+      margin-inline: auto;
     }
   }
 
@@ -255,11 +269,10 @@ const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
     max-width: var(--measure);
   }
 
-  /* A bleed plate's caption must come back inside the gutter. */
+  /* A bleed plate is wider than the shell; centre its caption back onto the
+     text column rather than leaving it stranded at the plate's edge. */
   .plate[data-span="bleed"] figcaption {
-    padding-inline: var(--gutter);
     margin-inline: auto;
-    width: min(100% - var(--gutter) * 2, var(--content-max));
   }
 
   .caption {
