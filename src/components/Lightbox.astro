@@ -46,7 +46,10 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
     srcset: string;
     width: number;
     height: number;
+    /** Announced to screen readers. Carries the alt text; never displayed. */
     label: string;
+    /** Displayed under the photograph. Never carries the alt text. */
+    caption: string;
   };
 
   const dialog = document.querySelector<HTMLDialogElement>(".lightbox");
@@ -70,6 +73,7 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
       width: Number(trigger.dataset.largeWidth ?? 1600),
       height: Number(trigger.dataset.largeHeight ?? 1067),
       label: trigger.dataset.label ?? "",
+      caption: trigger.dataset.caption ?? "",
     }));
 
     let current = 0;
@@ -97,12 +101,14 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
       // Real intrinsic dimensions keep the stage from reflowing between frames.
       img.width = item.width;
       img.height = item.height;
-      // The figcaption already carries the text visually; the dialog's own
-      // label plus the live region do the announcing, so the <img> would only
-      // duplicate it.
+      // The live region below announces the full description on every change,
+      // so an alt here would have a screen reader say it twice.
       img.alt = "";
 
-      caption.textContent = item.label;
+      // Visible caption is prose only. The alt text goes to the live region
+      // instead, so it reaches screen readers without being printed on screen.
+      caption.textContent = item.caption;
+      caption.hidden = item.caption === "";
       indexOut.textContent = String(current + 1);
       live.textContent = `Photograph ${current + 1} of ${items.length}. ${item.label}`;
 

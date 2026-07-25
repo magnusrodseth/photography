@@ -5,8 +5,7 @@ endDate: 2026-07-25T13:50:18.000Z
 draft: true
 photos:
   - src: ./dsc01416.jpg
-    alt: Photograph 1
-    needsAlt: true
+    alt: Two people in orange rain jackets sit close together on a weathered wooden bench, backs to the camera, looking out over a grey sea. An Alaskan Malamute rests in the grass beside them, and a steep headland rises on the left under heavy cloud.
     takenAt: 2026-07-23T13:38:07.000Z
     exposure:
       camera: Sony DSC-RX100M3
@@ -18,8 +17,7 @@ photos:
     tone: rgb(76 76 76)
     parallax: true
   - src: ./dsc01436.jpg
-    alt: Photograph 2
-    needsAlt: true
+    alt: An Alaskan Malamute sits in profile at the corner of a red-painted boathouse, ears up, watching across still fjord water towards a green hillside under low cloud.
     takenAt: 2026-07-24T09:20:55.000Z
     exposure:
       camera: Sony DSC-RX100M3
@@ -30,8 +28,7 @@ photos:
     span: inset
     tone: rgb(25 25 25)
   - src: ./dsc01437.jpg
-    alt: Photograph 3
-    needsAlt: true
+    alt: An Alaskan Malamute sits upright on a rock ledge in front of a weathered red barn door, its thick grey and white coat lit by flat overcast daylight, looking away to the left.
     takenAt: 2026-07-24T09:21:12.000Z
     exposure:
       camera: Sony DSC-RX100M3
@@ -42,8 +39,7 @@ photos:
     span: wide
     tone: rgb(32 18 18)
   - src: ./dsc01481.jpg
-    alt: Photograph 4
-    needsAlt: true
+    alt: A bank of pale rounded stones runs down to dark seaweed-covered rock, where a line of white surf breaks along the tideline into cold grey water.
     takenAt: 2026-07-24T09:45:19.000Z
     exposure:
       camera: Sony DSC-RX100M3
@@ -54,8 +50,7 @@ photos:
     span: full
     tone: rgb(40 40 40)
   - src: ./dsc01492.jpg
-    alt: Photograph 5
-    needsAlt: true
+    alt: Seawater surges white through a narrow channel between dark layered rock slabs, with a mountainous headland across the water under a heavy grey sky.
     takenAt: 2026-07-24T09:54:27.000Z
     exposure:
       camera: Sony DSC-RX100M3
@@ -67,8 +62,7 @@ photos:
     tone: rgb(18 18 18)
     parallax: true
   - src: ./dsc01495.jpg
-    alt: Photograph 6
-    needsAlt: true
+    alt: A rocky inlet in black and white, surf churning between wet slabs of layered stone, a distant headland sitting low on the horizon.
     takenAt: 2026-07-24T09:54:53.000Z
     exposure:
       camera: Sony DSC-RX100M3
@@ -79,8 +73,7 @@ photos:
     span: wide
     tone: rgb(11 11 11)
   - src: ./dsc01541.jpg
-    alt: Photograph 8
-    needsAlt: true
+    alt: A wave breaks white against low rocks in the middle distance while smooth grey bedrock fills the foreground. Across the water a range of blue-grey mountains sits under bright, broken cloud.
     takenAt: 2026-07-24T10:19:06.000Z
     exposure:
       camera: Sony DSC-RX100M3

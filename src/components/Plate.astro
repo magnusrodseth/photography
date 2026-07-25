@@ -84,9 +84,18 @@ const dateLabel = takenAt
     )
   : undefined;
 
-// The lightbox announces this; it must stand alone out of context. Middot to
-// match the separator used everywhere else on the site.
+// Two strings, deliberately not one. `alt` is a description written for someone
+// who cannot see the photograph; printed under it as prose it reads as a
+// clumsy inventory of its own contents. So it is announced but never shown.
+//
+// Announced only: screen readers get the full description, standing alone out
+// of context. Middot to match the separator used everywhere else on the site.
 const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
+
+// Shown only: the prose the photographer chose to write, plus the stamp. Empty
+// when there is no caption, which is the common case, and the lightbox then
+// simply shows nothing rather than filling the space with the alt text.
+const lightboxCaption = [caption, location, dateLabel].filter(Boolean).join(" · ");
 ---
 
 <figure
@@ -104,6 +113,7 @@ const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
     data-large-width={src.width}
     data-large-height={src.height}
     data-label={lightboxLabel}
+    data-caption={lightboxCaption}
     aria-label={`Enlarge: ${lightboxLabel}`}
   >
     <Image

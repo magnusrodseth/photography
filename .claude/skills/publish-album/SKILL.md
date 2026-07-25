@@ -19,8 +19,19 @@ The stage between a culled shoot and the Astro site: keepers become a **draft** 
    - Select the agreed frames in RapidRAW (per shoot folder; an album may span several days).
    - Export panel: **JPEG, quality 90, no resize, Keep Metadata ON.** The importer reads EXIF for the exposure strips and strips all metadata itself on re-encode (that is where GPS dies), so keeping it leaks nothing.
 3. **Import on arrival**: `bun run import ~/Pictures/export/<album> --album <slug> --title "<Title>"` from the repo root. Re-running later with more frames is idempotent and preserves hand-written alt/captions/spans.
-4. **Verify**: album `index.md` has `draft: true`; `bun run check` passes; `bun run check:alt` lists the new frames (placeholder alt is expected at this point).
-5. **Render locally**: dev server (assume it may already run; check the port before launching, background only), give the user the album URL to judge.
-6. **Afterwards, when the user asks**: write real alt text and captions together, order the plates, flip `draft: false`, and only then talk about pushing.
+4. **Write the alt text, in the same pass.** Never hand back an album on placeholder alt. Read every imported frame with the vision model, one description per photograph, then replace the placeholder and delete that frame's `needsAlt: true` line. Rules:
+   - Describe what is in the frame for someone who cannot see it: subject, what it is doing, where it sits, the light and weather. Concrete over poetic.
+   - **Alt is never displayed.** `Plate.astro` sends it to `data-label` (screen readers) and sends `caption` to `data-caption` (the visible lightbox text). Do not write alt as if it will be read as prose, and do not duplicate it into `caption`.
+   - Each one must stand alone. Two frames of the same scene get two self-contained descriptions, never "the same view as above".
+   - Name things correctly. Ask rather than guess on breed, place, or vessel names; "Alaskan Malamute" was once shipped as "husky".
+   - English, matching the site.
+   - Show the user the list for confirmation before writing it in. Captions stay their job; alt text is yours.
+5. **Verify**: album `index.md` has `draft: true`; `bun run check` passes; `bun run check:alt` exits 0.
+6. **Render locally**: dev server (assume it may already run; check the port before launching, background only), give the user the album URL to judge.
+7. **Afterwards, when the user asks**: write captions, order the plates, flip `draft: false`, and only then talk about pushing.
 
-Completion criterion: every selected frame renders in the local album at the URL handed over, the album is `draft: true`, and nothing has been committed.
+Completion criterion: every selected frame renders in the local album at the URL handed over, every frame has real alt text, the album is `draft: true`, and nothing has been committed.
+
+## Gotchas
+
+- **`bun run import` rebuilds the photo list from the source directory alone.** Importing one new frame into an existing album deletes every entry whose file is not in that directory. Either point it at a directory holding the album's whole set, or add the single entry to `index.md` by hand. Re-feeding the album's own JPEGs is not a fix: the importer strips EXIF on the way in, so a round-trip blanks every `exposure:` block.
