@@ -1,6 +1,7 @@
 ---
 title: Haugsbygda
 date: 2026-07-23T13:38:07.000Z
+endDate: 2026-07-25T13:50:18.000Z
 draft: true
 photos:
   - src: ./dsc01416.jpg
@@ -89,4 +90,15 @@ photos:
       iso: 125
     span: bleed
     tone: rgb(83 83 83)
+  - src: ./dsc01585.jpg
+    alt: A woman in a pale green sweater knits, head bowed over her hands, lit from a window at the left edge of the frame while the panelled wall behind her falls away into shadow.
+    takenAt: 2026-07-25T13:50:18.000Z
+    exposure:
+      camera: Sony DSC-RX100M3
+      focalLength: 70mm
+      aperture: f/2.8
+      shutter: 1/80
+      iso: 1250
+    span: inset
+    tone: rgb(11 11 11)
 ---

@@ -20,13 +20,32 @@ export const getStaticPaths = (async () => {
 const { album } = Astro.props;
 const { data } = album;
 
-const fmtLong = (date: Date) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(date);
+const fmt = (date: Date, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-GB", opts).format(date);
 
-const dateRange =
-  data.endDate && data.endDate.valueOf() !== data.date.valueOf()
-    ? `${fmtLong(data.date)} – ${fmtLong(data.endDate)}`
-    : fmtLong(data.date);
+const fmtLong = (date: Date) =>
+  fmt(date, { day: "numeric", month: "long", year: "numeric" });
+
+/**
+ * Collapse whatever the two ends share, so a shoot inside one month reads
+ * "23 – 25 July 2026" rather than saying "July 2026" twice. The closing date
+ * always carries the full stamp; only the opening one is abbreviated.
+ */
+const dateRange = (() => {
+  const { date, endDate } = data;
+  if (!endDate || endDate.valueOf() === date.valueOf()) return fmtLong(date);
+
+  const sameYear = date.getFullYear() === endDate.getFullYear();
+  const sameMonth = sameYear && date.getMonth() === endDate.getMonth();
+
+  const opening = sameMonth
+    ? fmt(date, { day: "numeric" })
+    : sameYear
+      ? fmt(date, { day: "numeric", month: "long" })
+      : fmtLong(date);
+
+  return `${opening} – ${fmtLong(endDate)}`;
+})();
 
 const description =
   data.description ?? data.standfirst ?? `${data.title}, photographs by ${site.name}.`;
