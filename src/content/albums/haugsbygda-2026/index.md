@@ -106,6 +106,7 @@ photos:
       iso: 125
     span: bleed
     tone: rgb(90 90 90)
+    parallax: true
   - src: ./dsc01652.jpg
     alt: A weathered timber boathouse stands alone at the water's edge, its shingled roof broken in places and its doorway dark. Behind it the fjord runs flat and grey towards forested hills under low cloud.
     takenAt: 2026-07-26T09:17:11.000Z
