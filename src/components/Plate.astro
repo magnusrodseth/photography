@@ -92,10 +92,24 @@ const dateLabel = takenAt
 // of context. Middot to match the separator used everywhere else on the site.
 const lightboxLabel = [alt, location, dateLabel].filter(Boolean).join(" · ");
 
-// Shown only: the prose the photographer chose to write, plus the stamp. Empty
-// when there is no caption, which is the common case, and the lightbox then
-// simply shows nothing rather than filling the space with the alt text.
-const lightboxCaption = [caption, location, dateLabel].filter(Boolean).join(" · ");
+// Shown only: the prose the photographer chose to write. Empty when there is no
+// caption, which is the common case, and the lightbox then simply shows nothing
+// rather than filling the space with the alt text.
+const lightboxCaption = caption ?? "";
+
+// The stamp and the settings, as label/value pairs rather than one joined
+// string, so the lightbox can rebuild the same <dl> semantics the plate has.
+// A dialog makes the page behind it inert, so this is the only route to the
+// exposure data once the lightbox is open.
+const lightboxMeta = [
+  location && { label: "Location", value: location },
+  dateLabel && { label: "Taken", value: dateLabel },
+  exposure.focalLength && { label: "Focal length", value: exposure.focalLength },
+  exposure.aperture && { label: "Aperture", value: exposure.aperture },
+  exposure.shutter && { label: "Shutter", value: exposure.shutter },
+  // "Sensitivity", so the visible "ISO 125" is not read as "ISO ISO 125".
+  exposure.iso && { label: "Sensitivity", value: `ISO ${exposure.iso}` },
+].filter((pair): pair is { label: string; value: string } => Boolean(pair));
 ---
 
 <figure
@@ -114,6 +128,7 @@ const lightboxCaption = [caption, location, dateLabel].filter(Boolean).join(" ·
     data-large-height={src.height}
     data-label={lightboxLabel}
     data-caption={lightboxCaption}
+    data-meta={JSON.stringify(lightboxMeta)}
     aria-label={`Enlarge: ${lightboxLabel}`}
   >
     <Image

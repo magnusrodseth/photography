@@ -11,7 +11,7 @@
  * attributes the plate carries, so a forty-photograph album never has forty
  * full-resolution images in flight.
  */
-import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
+import { X, ChevronLeft, ChevronRight, Dot } from "@lucide/astro";
 ---
 
 <dialog class="lightbox" aria-label="Enlarged photograph">
@@ -28,8 +28,21 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
 
   <figure class="stage">
     <img data-lb-img alt="" width="1600" height="1067" />
-    <figcaption data-lb-caption></figcaption>
+    <figcaption>
+      <p class="prose" data-lb-caption hidden></p>
+      <dl class="meta exposure" data-lb-meta hidden></dl>
+    </figcaption>
   </figure>
+
+  {/*
+    The separator is cloned out of here per value rather than emitted as a
+    typographic middot: it is the one place on the site where the mark sits
+    between mono values at --step--2, small enough that a real glyph renders
+    inconsistently across the faces. Build-time SVG, so no runtime icon code.
+  */}
+  <template data-lb-sep>
+    <Dot size={16} stroke-width={2} class="sep" aria-hidden="true" focusable="false" />
+  </template>
 
   <button type="button" class="step next" data-lb-next aria-label="Next photograph">
     <ChevronRight size={24} stroke-width={1.25} aria-hidden="true" focusable="false" />
@@ -50,11 +63,17 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
     label: string;
     /** Displayed under the photograph. Never carries the alt text. */
     caption: string;
+    /** Stamp and settings, rebuilt as a <dl> under the photograph. */
+    meta: MetaPair[];
   };
+
+  type MetaPair = { label: string; value: string };
 
   const dialog = document.querySelector<HTMLDialogElement>(".lightbox");
   const img = document.querySelector<HTMLImageElement>("[data-lb-img]");
   const caption = document.querySelector<HTMLElement>("[data-lb-caption]");
+  const metaOut = document.querySelector<HTMLElement>("[data-lb-meta]");
+  const sepTemplate = document.querySelector<HTMLTemplateElement>("[data-lb-sep]");
   const live = document.querySelector<HTMLElement>("[data-lb-live]");
   const indexOut = document.querySelector<HTMLElement>("[data-lb-index]");
   const totalOut = document.querySelector<HTMLElement>("[data-lb-total]");
@@ -65,7 +84,25 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
 
   // No plates on this page, or the markup changed underneath us: leave the
   // triggers as inert buttons rather than wiring up a half-working dialog.
-  if (dialog && img && caption && live && indexOut && totalOut && triggers.length > 0) {
+  if (dialog && img && caption && metaOut && live && indexOut && totalOut && triggers.length > 0) {
+    const readMeta = (raw: string | undefined): MetaPair[] => {
+      if (!raw) return [];
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(
+          (pair): pair is MetaPair =>
+            typeof pair === "object" &&
+            pair !== null &&
+            typeof (pair as MetaPair).label === "string" &&
+            typeof (pair as MetaPair).value === "string",
+        );
+      } catch {
+        // A malformed attribute costs the strip, never the lightbox.
+        return [];
+      }
+    };
+
     const items: Item[] = triggers.map((trigger) => ({
       trigger,
       src: trigger.dataset.largeSrc ?? "",
@@ -74,6 +111,7 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
       height: Number(trigger.dataset.largeHeight ?? 1067),
       label: trigger.dataset.label ?? "",
       caption: trigger.dataset.caption ?? "",
+      meta: readMeta(trigger.dataset.meta),
     }));
 
     let current = 0;
@@ -109,6 +147,29 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
       // instead, so it reaches screen readers without being printed on screen.
       caption.textContent = item.caption;
       caption.hidden = item.caption === "";
+
+      // Same <dl> shape as Exposure.astro: the label is a real <dt> a screen
+      // reader can reach, the separator lives inside the <dd> so the group
+      // stays a valid dt/dd pair.
+      metaOut.replaceChildren();
+      for (const [position, pair] of item.meta.entries()) {
+        const group = document.createElement("div");
+        group.className = "pair";
+
+        const term = document.createElement("dt");
+        term.textContent = pair.label;
+
+        const value = document.createElement("dd");
+        if (position > 0 && sepTemplate) {
+          value.append(sepTemplate.content.cloneNode(true));
+        }
+        value.append(pair.value);
+
+        group.append(term, value);
+        metaOut.append(group);
+      }
+      metaOut.hidden = item.meta.length === 0;
+
       indexOut.textContent = String(current + 1);
       live.textContent = `Photograph ${current + 1} of ${items.length}. ${item.label}`;
 
@@ -320,11 +381,65 @@ import { X, ChevronLeft, ChevronRight } from "@lucide/astro";
 
   .stage figcaption {
     flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2xs);
     max-width: var(--measure);
     text-align: center;
+  }
+
+  .prose {
+    margin: 0;
     font-size: var(--step--1);
     color: var(--muted);
     text-wrap: pretty;
+  }
+
+  /*
+    Mirrors Exposure.astro: hidden <dt>, values in a row.
+
+    Every descendant here is built by the script with createElement, so none of
+    them carry the data-astro-cid attribute that Astro compiles into a scoped
+    selector. Without :global these rules match nothing and the labels render
+    as visible text. The <dl> itself is in the markup, so it scopes normally.
+  */
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 0;
+  }
+
+  /* `display: flex` above outranks the UA rule for [hidden], so restate it. */
+  .meta[hidden] {
+    display: none;
+  }
+
+  .meta :global(.pair),
+  .meta :global(dd) {
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+
+  .meta :global(dt) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .meta :global(.sep) {
+    /* The glyph is a 4px dot in a 16px box, so the box supplies the spacing. */
+    flex-shrink: 0;
+    color: var(--line);
   }
 
   /* On phones the side arrows would sit on top of the photograph. Swipe covers

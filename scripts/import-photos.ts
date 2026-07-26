@@ -15,6 +15,14 @@
  *   5. Merges into the album's index.md, PRESERVING any alt text, caption,
  *      location or span you have already written by hand.
  *
+ * The source directory names the frames being ADDED, never the album's full
+ * contents. Existing entries this run does not touch are carried forward as
+ * long as their file is still in the album folder, so you can grow an album
+ * one shoot at a time. An entry is only removed by deleting its image file.
+ *
+ * The merged list is sorted by capture time, and the album's date/endDate are
+ * recomputed to span everything it holds.
+ *
  * Re-running on the same source is safe and idempotent.
  */
 
@@ -238,6 +246,7 @@ async function main() {
 
   const photos: PhotoEntry[] = [];
   const needAlt: string[] = [];
+  const imported = new Map<string, PhotoEntry>();
   let earliest: Date | undefined;
   let strippedGps = 0;
 
@@ -317,6 +326,7 @@ async function main() {
     };
 
     if (entry.needsAlt) needAlt.push(outName);
+    imported.set(outName, entry);
     photos.push(entry);
 
     const summary =
@@ -326,7 +336,52 @@ async function main() {
     console.log(`  ✓ ${file.padEnd(24)} ${summary}`);
   }
 
-  const albumDate = (existingData.date as string | undefined) ?? earliest?.toISOString() ?? new Date().toISOString();
+  // An import names the frames being ADDED, not the album's full contents.
+  // Carry forward every existing entry this run did not touch, so importing a
+  // single new photograph grows the album instead of truncating it to that one
+  // photograph. Only an entry whose file is actually gone from the album folder
+  // is dropped, because that is a real deletion rather than an omission.
+  let carried = 0;
+  const dropped: string[] = [];
+  for (const [name, entry] of existingByFile) {
+    if (imported.has(name)) continue;
+    if (await exists(join(albumDir, name))) {
+      photos.push(entry);
+      carried++;
+    } else {
+      dropped.push(name);
+    }
+  }
+  if (carried > 0) console.log(`\n  ↻ ${carried} existing photograph(s) kept.`);
+  for (const name of dropped) {
+    console.log(`  ✗ ${name} dropped: no such file in the album folder.`);
+  }
+
+  // Chronological, so added frames land in sequence rather than at the end.
+  // Entries without a date keep their relative order, after the dated ones.
+  photos.sort((a, b) => {
+    if (!a.takenAt && !b.takenAt) return 0;
+    if (!a.takenAt) return 1;
+    if (!b.takenAt) return -1;
+    return a.takenAt.localeCompare(b.takenAt);
+  });
+
+  const dates = photos
+    .map((p) => p.takenAt)
+    .filter((d): d is string => typeof d === "string")
+    .sort();
+  const firstShot = dates[0];
+  const lastShot = dates[dates.length - 1];
+
+  // Span the album across everything it now holds. Taking the existing value
+  // unconditionally is what leaves endDate stale when an album grows.
+  const existingDate = existingData.date as string | undefined;
+  const albumDate =
+    [existingDate, firstShot].filter(Boolean).sort()[0] ??
+    earliest?.toISOString() ??
+    new Date().toISOString();
+  const existingEnd = existingData.endDate as string | undefined;
+  const albumEnd = [existingEnd, lastShot].filter(Boolean).sort().pop();
 
   const frontmatter: Record<string, unknown> = {
     title: values.title ?? existingData.title ?? slug.replace(/-/g, " "),
@@ -336,7 +391,7 @@ async function main() {
       ? { location: existingData.location ?? values.location }
       : {}),
     date: albumDate,
-    ...(existingData.endDate ? { endDate: existingData.endDate } : {}),
+    ...(albumEnd && albumEnd !== albumDate ? { endDate: albumEnd } : {}),
     ...(existingData.cover ? { cover: existingData.cover, coverAlt: existingData.coverAlt } : {}),
     // New albums land as drafts, so a half-captioned import is never live by
     // accident. Flip it when the album is ready.
