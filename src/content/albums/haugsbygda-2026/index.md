@@ -1,6 +1,5 @@
 ---
 title: Haugsbygda
-standfirst: Four days on the coast.
 date: 2026-07-23T13:38:07.000Z
 endDate: 2026-07-26T09:40:15.000Z
 draft: false
