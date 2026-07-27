@@ -151,5 +151,5 @@ photos:
       shutter: 1/80
       iso: 250
     span: inset
-    tone: rgb(25 25 18)
+    tone: rgb(83 83 76)
 ---
