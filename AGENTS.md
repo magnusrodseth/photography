@@ -84,6 +84,7 @@ the LaCie is connected.
 | Card in, land the shoot on the LaCie | `import-shoot` |
 | Ratings set in RapidRAW, act on them | `cull-shoot` |
 | Edit, or any question about the editor | `rapidraw` |
+| Palette, colour harmony, grading a frame | `color-grade` |
 | Camera settings and failure patterns | `rx100-settings` |
 | Weather → what to shoot | `plan-shoot` |
 | Review a shoot, find the lesson | `critique-shoot` |

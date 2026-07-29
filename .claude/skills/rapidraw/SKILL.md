@@ -22,7 +22,7 @@ Answer behavior questions from the **source**, not from memory: local checkout a
 Right rail: Adjustments, Crop & Transform, Masks, Presets, Export, Metadata, AI.
 
 - **Adjustments → Basic**: Tone Mapper (Basic | AgX; AgX rolls off bright skies more gently), EV Shift, Exposure, Contrast, Highlights, Shadows, Whites, Blacks. Then Curves.
-- **Adjustments → Color**: Temperature (blue↔yellow) and Tint (green↔magenta) at the top; the Pipette neutralizes whatever you click (a cast-remover, not a warmth tool).
+- **Adjustments → Color**: Temperature (blue↔yellow) and Tint (green↔magenta) at the top, then Presence, Colour Grading wheels, Colour Mixer and Calibration. The Pipette neutralizes whatever you click (a cast-remover, not a warmth tool), but it is **greyed out whenever the WGPU renderer is on**, which is the default on macOS (`Color.tsx:481`, `SettingsPanel.tsx:541`). Turn WGPU off in Settings to use it, or set white balance on the sliders. Anything deeper about colour belongs to the **color-grade skill**, which carries the engine's band table, zone strengths and scaling.
 - **Masks**: Esc once drops the active mask's handles, Esc again exits the group. Exiting keeps the mask applied; only the delete action removes it.
 - **Ratings** are written to the sidecar (see cull-shoot skill).
 
