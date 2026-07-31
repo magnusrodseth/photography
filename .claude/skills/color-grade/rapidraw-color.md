@@ -128,15 +128,24 @@ Temperature is **not** Kelvin. It is a channel multiplier:
 `R x (1 + 0.2t)`, `G x (1 + 0.05t)`, `B x (1 - 0.2t)` after the /25. Do not translate a
 Kelvin figure from a tutorial into this slider.
 
-## The white balance pipette is disabled by default on macOS
+## The white balance pipette works on this machine
 
-`Color.tsx:481` sets `disabled={isWgpuEnabled}`, and `SettingsPanel.tsx:541` defaults
-`useWgpuRenderer` to true everywhere except Linux and Android. The tooltip
-(`src/i18n/locales/en.json:65`) reads "WB Picker: Disable WGPU in Settings."
+`Color.tsx:479` sets `disabled={isWgpuEnabled}`, where
+`isWgpuEnabled = appSettings?.useWgpuRenderer !== false` (`Color.tsx:408`). So the pipette is
+disabled only when the WGPU renderer is on.
 
-On this Mac the eyedropper is greyed out until WGPU is switched off in Settings. Either turn
-it off and accept the slower renderer, or set white balance on the Temperature and Tint
-sliders by eye. Do not tell the user to click a control that is greyed out.
+`SettingsPanel.tsx:541` defaults `useWgpuRenderer` to true everywhere except Linux and
+Android, but **the shipped default is not what is on this machine**. Magnus's
+`~/Library/Application Support/io.github.CyberTimon.RapidRAW/settings.json` carries
+`"useWgpuRenderer": false` (confirmed 29.07.2026), so `isWgpuEnabled` is false, `disabled` is
+false, and **the eyedropper is live**.
+
+Use it: set white balance by clicking a neutral, before touching Temperature and Tint. Fall
+back to the sliders only on frames with no neutral to click.
+
+The lesson this file got wrong once: a settings-dependent control is not a fact about the
+app. Read the settings file before claiming a control is unavailable, rather than quoting the
+default.
 
 ## Curves are per channel
 

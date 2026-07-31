@@ -17,5 +17,6 @@ Move a day's shoot from card to archive so that no frame ever exists in zero ver
 
 ## Gotchas
 
-- Frames deliberately deleted in RapidRAW exist on the card but not the archive; `verify-copy.sh` lists them as missing. Confirm each one was an intentional deletion before wiping the card, because the wipe erases their last copy.
+- Frames deliberately deleted in RapidRAW exist on the card but not the archive; `verify-copy.sh` lists them as missing. Under the current delete policy a cull clears the card copies too (see cull-shoot), so this drift should be rare, and a surprise "missing" is worth confirming rather than assuming it was intentional.
+- **A card can hold more than one shoot.** Check `DateTimeOriginal` across the card before copying, not just the file numbering. When it spans several days, split it: one folder per day, copy each with `rsync --files-from=<list>`, and verify each subset against its own list. `verify-copy.sh` compares a whole source directory against one destination, so pointing it at a multi-day card reports the other days as missing.
 - Sony writes RAW+JPEG pairs; both halves belong to the shoot folder.
