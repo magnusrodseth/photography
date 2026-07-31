@@ -9,7 +9,17 @@ The stage between a culled shoot and the Astro site: keepers become a **draft** 
 
 ## Hard constraints
 
-- **RapidRAW has no headless export.** Its only CLI args open a file on launch (`src-tauri/src/lib.rs`, `parse_launch_args`); export renders exclusively through the app's GPU pipeline. Never re-render sidecar adjustments with sharp or any other engine, the result would not be the picture the user approved on screen. The in-app export is a human step; automate everything around it.
+- **Only RapidRAW may render a RapidRAW edit.** Never re-render sidecar adjustments with sharp or any other engine, the result would not be the picture the user approved on screen.
+- **Since v1.6.0 RapidRAW has a headless export CLI**, so this no longer has to be a human step (it did up to 1.5.9, when the only CLI args opened a file on launch). Args are parsed in `src-tauri/src/launch_request.rs`, `parse_launch_args`, which returns a `LaunchRequest::HeadlessExport`. It still renders through the app's own GPU pipeline, so the output is the approved picture.
+
+  ```bash
+  /Applications/RapidRAW.app/Contents/MacOS/RapidRAW export <file-or-dir> \
+    --output <file-or-dir> --format jpeg --quality 90 --keep-metadata
+  ```
+
+  Flags: `--output`, `--format` (jpeg/png/tiff), `--quality`, `--keep-metadata`, `--adjustments <preset.json>` to override sidecars. Pass `--keep-metadata` for the same reason the GUI export needs it: `bun run import` reads EXIF for the exposure strips and strips it all on re-encode.
+
+  Useful beyond exporting: rendering a frame headlessly is the only way to *see* an edit as graded. Measuring the camera JPEG instead misleads, its curve crushes shadows roughly 10 points harder than the RAW.
 - **Never commit or push without an explicit ask.** A trip in progress means the album is work-in-progress by default.
 
 ## Steps
@@ -34,4 +44,6 @@ Completion criterion: every selected frame renders in the local album at the URL
 
 ## Gotchas
 
-- **`bun run import` rebuilds the photo list from the source directory alone.** Importing one new frame into an existing album deletes every entry whose file is not in that directory. Either point it at a directory holding the album's whole set, or add the single entry to `index.md` by hand. Re-feeding the album's own JPEGs is not a fix: the importer strips EXIF on the way in, so a round-trip blanks every `exposure:` block.
+- **`bun run import` never removes a photograph.** Entries whose files are no longer in the source directory are *carried forward*, not dropped (`import-photos.ts:340`, reported as `↻ N existing photograph(s) kept`). So importing one new frame into an existing album is safe. **To cut a frame you must do it by hand: delete its block from `index.md` and delete its JPEG from the album directory.** Removing it from the staging folder and re-importing does nothing.
+- **Re-importing resets the plate order to chronological.** The merged list is sorted by `takenAt` (`import-photos.ts:361`). Alt, caption, location and span survive a re-import; a hand-built sequence does not. Order the plates *after* the last import, or be ready to re-apply the order.
+- Re-feeding the album's own JPEGs is not a fix for anything: the importer strips EXIF on the way in, so a round-trip blanks every `exposure:` block.
